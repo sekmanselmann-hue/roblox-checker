@@ -2,127 +2,76 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<title>Roblox Checker</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZylosStore Demo</title>
 <style>
-body{
-font-family:Arial;
-display:flex;
-justify-content:center;
-align-items:center;
-height:100vh;
-background:#f2f2f2;
-}
-
-.box{
-width:320px;
-background:#fff;
-padding:20px;
-border-radius:15px;
-text-align:center;
-box-shadow:0 10px 25px rgba(0,0,0,.1);
-}
-
-input{
-width:100%;
-padding:10px;
-margin-top:10px;
-border-radius:10px;
-border:1px solid #ddd;
-}
-
-button{
-width:100%;
-padding:10px;
-margin-top:10px;
-border:none;
-border-radius:10px;
-background:#FFD700;
-font-weight:bold;
-cursor:pointer;
-}
-
-img{
-width:120px;
-height:120px;
-border-radius:15px;
-margin-top:15px;
-display:none;
-border:2px solid #FFD700;
-}
-
-#status{
-margin-top:10px;
-font-weight:bold;
-}
+body{font-family:sans-serif;padding:30px;background:#f0f0f0}
+input, button{padding:10px;margin:5px;border-radius:6px;border:1px solid #ccc;}
+#avatar{display:none;width:100px;height:100px;border-radius:12px;margin-top:10px;}
 </style>
 </head>
-
 <body>
 
-<div class="box">
+<h2>Roblox Kullanıcı Kontrol</h2>
+<input id="username" placeholder="Kullanıcı Adı">
+<input id="code" placeholder="Kod">
+<button id="checkUser">Kontrol Et</button>
 
-<h3>Roblox Kullanıcı Kontrol</h3>
-
-<input id="username" placeholder="Kullanıcı adı">
-<button onclick="check()">Kontrol Et</button>
-
+<div id="result"></div>
 <img id="avatar">
-<div id="status"></div>
-
-</div>
 
 <script>
-async function check(){
+document.getElementById("checkUser").addEventListener("click", async () => {
+  const username = document.getElementById("username").value.trim();
+  const code = document.getElementById("code").value.trim();
+  const result = document.getElementById("result");
+  const avatar = document.getElementById("avatar");
 
-const username = document.getElementById("username").value.trim();
-const status = document.getElementById("status");
-const avatar = document.getElementById("avatar");
+  if(!username){ result.textContent="Kullanıcı adı gir"; return; }
 
-if(!username){
-status.textContent = "Kullanıcı adı gir";
-return;
-}
+  result.textContent="Kontrol ediliyor...";
+  avatar.style.display="none";
 
-status.textContent = "Kontrol ediliyor...";
-avatar.style.display = "none";
+  try{
+    // CORS proxy kullanıyoruz
+    const res = await fetch("https://corsproxy.io/?https://users.roblox.com/v1/usernames/users",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ usernames:[username], excludeBannedUsers:false })
+    });
 
-try{
+    const data = await res.json();
 
-// 1) USERNAME → USER ID
-const res = await fetch("https://users.roblox.com/v1/usernames/users",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-usernames:[username],
-excludeBannedUsers:false
-})
+    if(!data.data || data.data.length===0){
+      result.textContent="Kullanıcı bulunamadı ❌";
+      return;
+    }
+
+    const user = data.data[0];
+
+    // Avatar
+    const avatarRes = await fetch(`https://corsproxy.io/?https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${user.id}&size=150x150&format=Png`);
+    const avatarData = await avatarRes.json();
+    const imgUrl = avatarData.data[0]?.imageUrl;
+    if(imgUrl){
+      avatar.src = imgUrl;
+      avatar.style.display="block";
+    }
+
+    // Kod kontrol
+    const validCodes = ["ZYLOS10","FREE100","VIP2026"];
+    if(validCodes.includes(code)){
+      result.innerHTML=`✔ ${user.name} <br> Kod geçerli`;
+    }else{
+      result.innerHTML=`✖ ${user.name} <br> Kod geçersiz`;
+    }
+
+  }catch(e){
+    result.textContent="Hata oluştu ❌";
+    console.log(e);
+  }
+
 });
-
-const data = await res.json();
-
-if(!data?.data?.length){
-status.textContent = "Kullanıcı bulunamadı ❌";
-return;
-}
-
-const user = data.data[0];
-
-// 2) AVATAR
-const avatarUrl =
-`https://www.roblox.com/headshot-thumbnail/image?userId=${user.id}&width=420&height=420&format=png`;
-
-avatar.src = avatarUrl;
-avatar.style.display = "block";
-
-status.textContent = "Bulundu: " + user.name;
-
-}catch(e){
-status.textContent = "Hata oluştu ❌";
-console.log(e);
-}
-
-}
 </script>
 
 </body>
