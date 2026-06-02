@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Roblox Checker</title>
+
+<style>
+body{
+font-family:Arial;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+background:#f2f2f2;
+}
+
+.box{
+width:320px;
+background:#fff;
+padding:20px;
+border-radius:15px;
+text-align:center;
+box-shadow:0 10px 25px rgba(0,0,0,.1);
+}
+
+input{
+width:100%;
+padding:10px;
+margin-top:10px;
+border-radius:10px;
+border:1px solid #ddd;
+}
+
+button{
+width:100%;
+padding:10px;
+margin-top:10px;
+border:none;
+border-radius:10px;
+background:#FFD700;
+font-weight:bold;
+cursor:pointer;
+}
+
+img{
+width:120px;
+height:120px;
+border-radius:15px;
+margin-top:15px;
+display:none;
+border:2px solid #FFD700;
+}
+
+#status{
+margin-top:10px;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h3>Roblox Kullanıcı Kontrol</h3>
+
+<input id="username" placeholder="Kullanıcı adı">
+<button onclick="check()">Kontrol Et</button>
+
+<img id="avatar">
+<div id="status"></div>
+
+</div>
+
+<script>
+async function check(){
+
+const username = document.getElementById("username").value.trim();
+const status = document.getElementById("status");
+const avatar = document.getElementById("avatar");
+
+if(!username){
+status.textContent = "Kullanıcı adı gir";
+return;
+}
+
+status.textContent = "Kontrol ediliyor...";
+avatar.style.display = "none";
+
+try{
+
+// 1) USERNAME → USER ID
+const res = await fetch("https://users.roblox.com/v1/usernames/users",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+usernames:[username],
+excludeBannedUsers:false
+})
+});
+
+const data = await res.json();
+
+if(!data?.data?.length){
+status.textContent = "Kullanıcı bulunamadı ❌";
+return;
+}
+
+const user = data.data[0];
+
+// 2) AVATAR
+const avatarUrl =
+`https://www.roblox.com/headshot-thumbnail/image?userId=${user.id}&width=420&height=420&format=png`;
+
+avatar.src = avatarUrl;
+avatar.style.display = "block";
+
+status.textContent = "Bulundu: " + user.name;
+
+}catch(e){
+status.textContent = "Hata oluştu ❌";
+console.log(e);
+}
+
+}
+</script>
+
+</body>
+</html>
